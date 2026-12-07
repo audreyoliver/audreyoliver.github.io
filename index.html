@@ -1,60 +1,102 @@
----
-layout: splash
-permalink: /
-title: "Audrey Oliver"
-excerpt: "Ph.D. Student in Computational Science · San Diego State University & UC Irvine"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audrey Oliver · Infectious Disease Modeling</title>
+  <meta name="description" content="Ph.D. student in Computational Science at San Diego State University & UC Irvine, using mathematical models of infectious diseases to help create better outcomes in patient care and public health.">
+  <meta property="og:title" content="Audrey Oliver · Infectious Disease Modeling">
+  <meta property="og:description" content="Mathematical models of infectious diseases: dengue, HIV, and computational public health.">
+  <meta property="og:image" content="https://audreyoliver.github.io/assets/images/social-preview.jpg">
+  <link rel="icon" type="image/png" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#plain" id="skip-link">Skip the village: show everything as plain text</a>
 
-header:
-  overlay_image: /assets/images/IMG_2091.jpeg
-  og_image: /assets/images/social-preview.jpg
-  overlay_filter: "linear-gradient(180deg, rgba(15, 118, 110, 0.10) 0%, rgba(8, 61, 57, 0.78) 100%)"
-  actions:
-    - label: "Research"
-      url: /research/
-    - label: "Contact"
-      url: /contact/
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Back to the village square">
+      <span class="brand-name" id="brand-name"></span>
+      <span class="brand-tag" id="brand-tag"></span>
+    </a>
+    <nav id="nav" aria-label="Sections"></nav>
+    <button id="view-toggle" class="view-toggle" aria-pressed="false">Plain view</button>
+  </header>
 
-intro:
-  - excerpt: "I use math to help create better outcomes in patient care and public health, from within-host models of drug treatment to population-level models of how disease spreads. Currently, my work focuses on models for vector-borne diseases like dengue."
+  <main id="world">
+    <svg id="map" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" aria-labelledby="map-title">
+      <title id="map-title">Village map: each area is a section of the site, and each house is an item in that section</title>
+    </svg>
 
-feature_row:
-  - title: "Research"
-    excerpt: "Models for disease surveillance, vector-borne disease transmission, and access to dengue treatment, plus earlier work on HIV pharmacodynamics."
-    url: /research/
-    btn_label: "Explore"
-    btn_class: "btn--primary"
+    <aside id="panel" aria-hidden="true">
+      <button class="panel-close" id="panel-close" aria-label="Close panel">×</button>
+      <div class="panel-body" id="panel-body"></div>
+    </aside>
 
-  - title: "Publications"
-    excerpt: "Manuscripts in progress on dengue and HIV modeling."
-    url: /publications/
-    btn_label: "Explore"
-    btn_class: "btn--primary"
+    <section id="monitor" class="monitor" aria-label="Outbreak monitor">
+      <button class="monitor-head" id="monitor-toggle" aria-expanded="true" aria-controls="monitor-body">
+        <span>Outbreak monitor</span>
+        <span class="monitor-mini" id="monitor-mini"></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="monitor-body" id="monitor-body">
+        <p class="monitor-note">A toy dengue model is running in the village. Mosquitoes spread the virus as they bite villagers, and villagers' colors show their state.</p>
 
-  - title: "Teaching"
-    excerpt: "Teaching assistant for Programming in Mathematics (Math 340) at San Diego State University."
-    url: /teaching/
-    btn_label: "Explore"
-    btn_class: "btn--primary"
----
-{% include feature_row id="intro" type="center" %}
+        <h3 class="mon-h">Village</h3>
+        <canvas id="chart" class="mon-chart" aria-hidden="true"></canvas>
+        <ul class="legend" id="legend"></ul>
+        <p class="monitor-status" id="monitor-status" aria-live="polite"></p>
+        <label class="slider">
+          <span>Mosquitoes <output id="mosq-out"></output></span>
+          <input type="range" id="mosq" min="0" max="60" step="1" value="18">
+        </label>
+        <label class="slider">
+          <span>Biting rate <output id="bite-out"></output></span>
+          <input type="range" id="bite" min="0.2" max="3" step="0.1" value="1">
+        </label>
+        <div class="monitor-buttons">
+          <button id="seed">Introduce a case</button>
+          <button id="pause">Pause</button>
+          <button id="reset">Reset</button>
+        </div>
 
-{% include feature_row %}
+        <h3 class="mon-h">Reproduction number</h3>
+        <canvas id="rtchart" class="mon-chart" aria-hidden="true"></canvas>
+        <p class="mon-stat">Estimated R<sub>t</sub> (35-day window): <b id="rt-now">–</b></p>
+        <label class="slider">
+          <span>Mosquito serial interval: mean <output id="si-mean-out"></output></span>
+          <input type="range" id="si-mean" min="1" max="20" step="0.5" value="3">
+        </label>
+        <label class="slider">
+          <span>Mosquito serial interval: SD <output id="si-sd-out"></output></span>
+          <input type="range" id="si-sd" min="1" max="15" step="0.5" value="3">
+        </label>
+        <label class="slider">
+          <span>Human serial interval: mean <output id="si-hmean-out"></output></span>
+          <input type="range" id="si-hmean" min="1" max="20" step="0.5" value="5">
+        </label>
+        <label class="slider">
+          <span>Human serial interval: SD <output id="si-hsd-out"></output></span>
+          <input type="range" id="si-hsd" min="1" max="15" step="0.5" value="4">
+        </label>
+        <p class="traits"><span id="si-observed"></span></p>
+        <details class="mon-more">
+          <summary>How is this calculated?</summary>
+          <p>R<sub>t</sub> uses the vector-borne renewal method from my dengue R<sub>t</sub> project. Expected cases on day t come from earlier cases through two serial intervals, human → mosquito (w<sub>H</sub>) and mosquito → human (w<sub>M</sub>): λ<sub>t</sub> = R<sub>MH</sub> R<sub>HM</sub> Σ<sub>s</sub> Σ<sub>k</sub> w<sub>M</sub>(s) w<sub>H</sub>(k) N<sub>t−s−k</sub>.</p>
+          <p>R = √(R<sub>MH</sub> R<sub>HM</sub>) is fitted by Poisson maximum likelihood over a sliding 35-day window of daily cases by symptom onset (imported cases included), with a profile-likelihood 95% CI. Each second in the village counts as one day.</p>
+          <p>Both serial intervals are gamma distributions. Defaults are the values from the paper (human mean 5, SD 4; mosquito mean 3, SD 3). Move the sliders to see how sensitive R<sub>t</sub> is to them; the whole curve is re-estimated.</p>
+        </details>
+      </div>
+    </section>
+  </main>
 
-<div class="home-news">
-  <h2>Recent News</h2>
-  <ul class="home-news__list">
-    <li>
-      <span class="home-news__date">Jan 2026</span>
-      <span>Presented a framework for climate-driven dengue reproduction numbers at the Joint Mathematics Meetings (JMM 2026).</span>
-    </li>
-    <li>
-      <span class="home-news__date">Apr 2025</span>
-      <span>Secured $19,967 in funding for 13 SIAM SDSU Student Chapter members to attend JMM 2026.</span>
-    </li>
-    <li>
-      <span class="home-news__date">Mar 2025</span>
-      <span>Received the CSRC Alumni Award and the Raymond Moberly Outstanding Service Award at ACSESS 2025.</span>
-    </li>
-  </ul>
-  <p class="home-news__more"><a href="/news/">All news →</a></p>
-</div>
+  <div id="plain" class="plain" role="main" hidden></div>
+
+  <script src="js/content.js"></script>
+  <script src="js/epi.js"></script>
+  <script src="js/village.js"></script>
+</body>
+</html>

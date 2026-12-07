@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Audrey Oliver</title>
+  <script>
+    // Links from the old site (/research/, /cv/, ...) go to the matching place in the village.
+    (function () {
+      var map = {
+        research: "#/research", publications: "#/publications", teaching: "#/teaching",
+        news: "#/news", cv: "#/about/1", contact: "#/about/2"
+      };
+      var first = location.pathname.split("/").filter(Boolean)[0] || "";
+      location.replace("/" + (map[first] || ""));
+    })();
+  </script>
+</head>
+<body>
+  <p>This page has moved. <a href="/">Go to the home page</a>.</p>
+</body>
+</html>
