@@ -91,8 +91,6 @@ button { font: inherit; }
 
 .tip-bg { fill: rgba(45, 42, 50, 0.92); }
 .tip-text { font-family: var(--font-body); font-weight: 800; font-size: 12px; fill: #fff; }
-.bubble-bg { fill: #fff; stroke: var(--ink); stroke-width: 2; }
-.bubble-text { font-family: var(--font-body); font-weight: 800; font-size: 13px; fill: var(--ink); }
 
 /* ---------- Info panel ---------- */
 #panel {
@@ -228,3 +226,29 @@ body.plain-mode .topbar { position: sticky; top: 0; }
 .plain h1, .plain h2, .plain article { scroll-margin-top: 90px; }
 @media (max-width: 900px) { .plain h1, .plain h2, .plain article { scroll-margin-top: 120px; } }
 .plain article:focus, .plain h1:focus, .plain h2:focus { outline: none; }
+
+/* ---------- Guided tour ---------- */
+.tour {
+  position: fixed; z-index: 50; width: min(320px, calc(100vw - 24px));
+  background: #fff; border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: var(--shadow); padding: 14px 16px 12px;
+}
+.tour[hidden] { display: none; }
+.tour-arrow {
+  position: absolute; width: 14px; height: 14px; background: #fff; transform: rotate(45deg);
+}
+.tour.below .tour-arrow { top: -9px; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); }
+.tour.above .tour-arrow { bottom: -9px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.tour-count { margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.tour-title { font-family: var(--font-head); font-weight: 600; font-size: 1.15rem; margin: 2px 0 4px; }
+.tour-text { margin: 0 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.tour-actions { display: flex; align-items: center; gap: 8px; }
+.tour-skip { margin-right: auto; border: none; background: none; padding: 4px 0; color: var(--muted); font-weight: 700; font-size: 0.85rem; cursor: pointer; text-decoration: underline; }
+.tour-skip:hover { color: var(--ink); }
+.tour-back, .tour-next { border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
+.tour-back { border: 2px solid var(--line); background: #fff; color: var(--ink); }
+.tour-next { border: 2px solid var(--accent); background: var(--accent); color: #fff; }
+.tour-next:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.tour-target { box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px rgba(231, 111, 81, 0.25); border-radius: 16px; position: relative; z-index: 7; }
+#monitor.tour-target { position: absolute; }
+.tour-btn { border-color: var(--line); }

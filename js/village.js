@@ -302,22 +302,6 @@
   }
   function hideTip() { tip.setAttribute("visibility", "hidden"); }
 
-  const bubble = el("g", null, layer.ui);
-  const bubbleBg = el("rect", { class: "bubble-bg", rx: 12, height: 30, y: -30 }, bubble);
-  el("path", { d: "M-7,-1 L0,9 L7,-1", fill: "#fff", stroke: "#2d2a32", "stroke-width": 2, "stroke-linejoin": "round" }, bubble);
-  el("rect", { x: -8, y: -4, width: 16, height: 4, fill: "#fff" }, bubble);
-  const bubbleText = el("text", { class: "bubble-text", "text-anchor": "middle", y: -10 }, bubble);
-  bubbleText.textContent = SITE.greeting || "Click a land or a house to explore!";
-  function sizeBubble() {
-    let w = 280;
-    try { w = bubbleText.getComputedTextLength() + 28; } catch (_) {}
-    bubbleBg.setAttribute("x", -w / 2); bubbleBg.setAttribute("width", w);
-  }
-  sizeBubble();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeBubble);
-  let bubbleVisible = true;
-  function hideBubble() { bubbleVisible = false; bubble.setAttribute("visibility", "hidden"); }
-
   // ---------- The walker (you!) ----------
   const walkerG = el("g", null, layer.walker);
   el("ellipse", { cx: 0, cy: 0, rx: 9, ry: 3, fill: "rgba(0,0,0,.25)" }, walkerG);
@@ -392,7 +376,7 @@
   }
 
   function goTo(node, instant) {
-    hideBubble();
+    endTour();
     hideTip();
     closePanel();
     setActive(null);
@@ -441,14 +425,17 @@
     walkerBob.setAttribute("transform", `translate(0,${(-Math.abs(s) * 1.6).toFixed(2)})`);
     walkerFlip.setAttribute("transform", `scale(${walker.facing},1)`);
     walkerG.setAttribute("transform", `translate(${walker.x.toFixed(1)},${walker.y.toFixed(1)}) scale(1.55)`);
-    if (bubbleVisible) bubble.setAttribute("transform", `translate(${walker.x.toFixed(1)},${(walker.y - 62).toFixed(1)})`);
   }
 
   // ---------- Panel ----------
   const panel = document.getElementById("panel");
   const panelBody = document.getElementById("panel-body");
   document.getElementById("panel-close").addEventListener("click", () => closePanel(true));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(true); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (tour.active) { endTour(); return; }
+    closePanel(true);
+  });
 
   function itemDetailHTML(item) {
     const tags = (item.tags || []).length ? `<ul class="tags">${item.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
@@ -586,6 +573,7 @@
     setNavCurrent(node.type === "plaza" ? -1 : node.L);
   }
   function setPlain(on) {
+    endTour();
     document.body.classList.toggle("plain-mode", on);
     plain.hidden = !on;
     viewToggle.setAttribute("aria-pressed", String(on));
@@ -624,6 +612,106 @@
     }, { rootMargin: "-20% 0px -70% 0px" });
     lands.forEach((l) => { const h = document.getElementById("plain-" + l.data.id); if (h) spy.observe(h.parentElement); });
   }
+
+
+  // ---------- Guided tour ----------
+  // Steps come from SITE.tour in content.js. Shown once per visitor; the "Tour" button restarts it.
+  const TOUR_KEY = "villageTourDone";
+  const tourSteps = SITE.tour || [];
+  const tour = { active: false, step: 0, highlighted: null };
+  const tourEl = document.createElement("div");
+  tourEl.className = "tour";
+  tourEl.id = "tour";
+  tourEl.setAttribute("role", "dialog");
+  tourEl.setAttribute("aria-labelledby", "tour-title");
+  tourEl.hidden = true;
+  tourEl.innerHTML = `
+    <div class="tour-arrow" aria-hidden="true"></div>
+    <p class="tour-count" id="tour-count"></p>
+    <h2 class="tour-title" id="tour-title"></h2>
+    <p class="tour-text" id="tour-text"></p>
+    <div class="tour-actions">
+      <button class="tour-skip" id="tour-skip">Skip tour</button>
+      <button class="tour-back" id="tour-back">Back</button>
+      <button class="tour-next" id="tour-next">Next</button>
+    </div>`;
+  document.body.appendChild(tourEl);
+  const tourArrow = tourEl.querySelector(".tour-arrow");
+  const tourNext = document.getElementById("tour-next");
+  const tourBack = document.getElementById("tour-back");
+
+  // what each step points at
+  function tourTarget(name) {
+    if (name === "walker") {
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return null;
+      const pt = svg.createSVGPoint();
+      pt.x = walker.x; pt.y = walker.y - 58;
+      const p = pt.matrixTransform(ctm);
+      return { el: null, rect: { left: p.x, right: p.x, top: p.y, bottom: p.y } };
+    }
+    const el = { tabs: nav, plain: viewToggle, monitor: document.getElementById("monitor") }[name];
+    return el ? { el, rect: el.getBoundingClientRect() } : null;
+  }
+
+  function positionTour() {
+    if (!tour.active) return;
+    const t = tourTarget(tourSteps[tour.step].target);
+    if (!t) return;
+    const r = t.rect, gap = 14, margin = 12;
+    const w = tourEl.offsetWidth, h = tourEl.offsetHeight;
+    const cx = (r.left + r.right) / 2;
+    const below = (r.top + r.bottom) / 2 < window.innerHeight / 2;
+    const top = below ? r.bottom + gap : r.top - gap - h;
+    const left = Math.min(window.innerWidth - w - margin, Math.max(margin, cx - w / 2));
+    tourEl.classList.toggle("below", below);
+    tourEl.classList.toggle("above", !below);
+    tourEl.style.top = `${Math.max(margin, top)}px`;
+    tourEl.style.left = `${left}px`;
+    tourArrow.style.left = `${Math.min(w - 22, Math.max(8, cx - left - 7))}px`;
+  }
+
+  function showTourStep(i) {
+    tour.step = i;
+    const step = tourSteps[i];
+    document.getElementById("tour-count").textContent = `Step ${i + 1} of ${tourSteps.length}`;
+    document.getElementById("tour-title").textContent = step.title || "";
+    document.getElementById("tour-text").innerHTML = step.text || "";
+    tourBack.hidden = i === 0;
+    tourNext.textContent = i === tourSteps.length - 1 ? "Start exploring" : "Next";
+    if (tour.highlighted) tour.highlighted.classList.remove("tour-target");
+    const t = tourTarget(step.target);
+    tour.highlighted = t && t.el;
+    if (tour.highlighted) tour.highlighted.classList.add("tour-target");
+    positionTour();
+    tourNext.focus({ preventScroll: true });
+  }
+
+  function startTour() {
+    if (!tourSteps.length) return;
+    if (document.body.classList.contains("plain-mode")) setPlain(false);
+    closePanel(true);
+    tour.active = true;
+    tourEl.hidden = false;
+    showTourStep(0);
+  }
+  function endTour() {
+    if (!tour.active) return;
+    tour.active = false;
+    tourEl.hidden = true;
+    if (tour.highlighted) tour.highlighted.classList.remove("tour-target");
+    tour.highlighted = null;
+    try { localStorage.setItem(TOUR_KEY, "1"); } catch (_) {}
+  }
+
+  tourNext.addEventListener("click", () => (tour.step < tourSteps.length - 1 ? showTourStep(tour.step + 1) : endTour()));
+  tourBack.addEventListener("click", () => tour.step > 0 && showTourStep(tour.step - 1));
+  document.getElementById("tour-skip").addEventListener("click", endTour);
+  document.getElementById("tour-btn").addEventListener("click", startTour);
+  // opening the monitor changes its size, so finish the tour there
+  document.getElementById("monitor-toggle").addEventListener("click", endTour);
+  window.addEventListener("resize", positionTour);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionTour);
 
   // =====================================================================
   //  Toy dengue model (agent-based, Ross–Macdonald flavour)
@@ -1058,6 +1146,10 @@
   let savedMode = null;
   try { savedMode = sessionStorage.getItem("viewMode"); } catch (_) {}
   if (savedMode === "plain") setPlain(true);
+  // first visit, landing on the village square: start the tour
+  let tourDone = false;
+  try { tourDone = localStorage.getItem(TOUR_KEY) === "1"; } catch (_) {}
+  if (!tourDone && startNode.type === "plaza" && savedMode !== "plain") startTour();
 
   let last = performance.now(), time = 0;
   function frame(now) {

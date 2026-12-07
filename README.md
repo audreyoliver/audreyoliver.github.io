@@ -30,6 +30,7 @@ js/village.js     map drawing, walker, dengue simulation, outbreak monitor
 
 Open `js/content.js`. Each land has a name, colors, a blurb and a list of `items` (houses). Adding an item to the list adds a house to the map automatically. `body` and `subtitle` accept HTML.
 
+- The guided tour shown to first-time visitors is the `tour` list at the top of `js/content.js`. It appears once per browser; the **Tour** button in the top bar shows it again.
 - Up to **6 lands** (one per map spot). 3–6 houses per land looks best.
 - To link to a file (like your CV), put it in the folder (for example `files/cv.pdf`) and use `url: "files/cv.pdf"`.
 - Every land and house has a shareable link: `#/research`, `#/research/1` (the number is the house's position, starting at 0).

@@ -19,7 +19,31 @@
 window.SITE = {
   name: "Audrey Oliver",
   tagline: "Ph.D. student in Computational Science · San Diego State University & UC Irvine",
-  greeting: "Hi, I'm Audrey! Click a land or a house to explore",
+
+  // Guided tour shown on a first visit (and from the "Tour" button).
+  // target: "walker", "tabs", "plain" or "monitor". text can contain HTML.
+  tour: [
+    {
+      target: "walker",
+      title: "Hi, I'm Audrey!",
+      text: "Welcome to my research village. Click a land or a house to explore, and I'll walk over and tell you about it.",
+    },
+    {
+      target: "tabs",
+      title: "Jump to a section",
+      text: "Use the tabs at the top to go straight to Research, Publications, Teaching & Service, Awards, News, or Home.",
+    },
+    {
+      target: "plain",
+      title: "Prefer plain text?",
+      text: "Plain view shows everything as a simple page you can scroll or print. The tabs work there too.",
+    },
+    {
+      target: "monitor",
+      title: "There's an outbreak in the village",
+      text: "Mosquitoes are spreading dengue between villagers. Open the outbreak monitor to watch the epidemic, follow R<sub>t</sub> estimated with my vector-borne method, and change the settings.",
+    },
+  ],
 
   lands: [
     // ------------------------------------------------------------------ RESEARCH
